@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Vocabulary</title>
+<style>
+:root{--ink:#20283a;--muted:#718096;--line:#e7ebf2;--accent:#5b6ee1;--bg:#f5f7fc}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,sans-serif}
+.container{width:min(920px,92%);margin:42px auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
+h1{font-size:30px;margin:0 0 7px}.subtitle{color:var(--muted);margin:0}
+.tag{background:#e9ecff;color:#4658c5;padding:9px 13px;border-radius:20px;font-size:13px}
+.panel,.word-card{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 5px 18px #26345a08}
+.panel{margin-bottom:18px}h2{font-size:18px;margin:0 0 16px}
+form{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+input,textarea,select{width:100%;padding:12px 13px;border:1px solid #dce2ed;border-radius:10px;font:inherit;background:white;color:var(--ink)}
+textarea{grid-column:1/-1;min-height:76px;resize:vertical}
+button{border:0;border-radius:10px;padding:12px 16px;background:var(--accent);color:white;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(.95)}form button{grid-column:1/-1}
+.toolbar{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap}.toolbar input{flex:1;min-width:190px}
+.toolbar select{width:auto;min-width:150px}.stats{color:var(--muted);font-size:14px;margin:0 0 12px}
+.words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.word-card{padding:17px;box-shadow:none}.word-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.word{font-size:20px;font-weight:700;margin:0}.meaning{margin:6px 0;color:var(--accent);font-weight:600}
+.example{color:#566174;font-size:14px;line-height:1.5;margin:10px 0 0}
+.synonym{font-size:13px;color:var(--muted);margin-top:8px}
+.delete{background:#fff0f0;color:#c04444;padding:7px 10px;font-size:12px}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:30px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin:25px 0}
+@media(max-width:620px){.container{margin:26px auto}header{align-items:flex-start;flex-direction:column}form,.words{grid-template-columns:1fr}textarea,form button{grid-column:1}}
+</style>
+</head>
+<body>
+<div class="container">
+<header><div><h1>📚 My Vocabulary</h1><p class="subtitle">Yangi inglizcha so‘zlaringni bir joyda saqla.</p></div><span class="tag">My English Notebook</span></header>
+<section class="panel">
+<h2>➕ Yangi so‘z qo‘shish</h2>
+<form id="wordForm">
+<input id="word" placeholder="English word (masalan: achieve)" required>
+<input id="meaning" placeholder="O‘zbekcha tarjimasi" required>
+<input id="synonym" placeholder="Sinonimi (ixtiyoriy)">
+<input id="category" placeholder="Mavzu (masalan: Education)">
+<textarea id="example" placeholder="Example sentence (ixtiyoriy)"></textarea>
+<button type="submit">So‘zni saqlash</button>
+</form></section>
+<div class="toolbar"><input id="search" placeholder="🔎 So‘z yoki tarjimani qidirish...">
+<select id="sort"><option value="new">Yangilari avval</option><option value="az">A dan Z gacha</option></select></div>
+<p class="stats" id="stats">Jami: 0 ta so‘z</p><section class="words" id="words"></section>
+<footer>My Vocabulary · So‘zlaring ushbu brauzerda saqlanadi.</footer>
+</div>
+<script>
+const starterWords=[
+{word:"Achieve",meaning:"erishmoq",synonym:"accomplish",category:"Success",example:"You can achieve your goals with regular practice."},
+{word:"Reliable",meaning:"ishonchli",synonym:"dependable",category:"Personality",example:"She is a reliable friend."},
+{word:"Improve",meaning:"yaxshilamoq",synonym:"develop",category:"Learning",example:"Reading every day can improve your vocabulary."}
+];
+let vocabulary=JSON.parse(localStorage.getItem("myVocabulary")||"null")||starterWords;
+const form=document.getElementById("wordForm"),list=document.getElementById("words");
+const search=document.getElementById("search"),sort=document.getElementById("sort");
+function save(){localStorage.setItem("myVocabulary",JSON.stringify(vocabulary))}
+function render(){
+const q=search.value.trim().toLowerCase();
+let shown=vocabulary.filter(x=>[x.word,x.meaning,x.synonym,x.category,x.example].join(" ").toLowerCase().includes(q));
+if(sort.value==="az")shown.sort((a,b)=>a.word.localeCompare(b.word));else shown.reverse();
+document.getElementById("stats").textContent=`Jami: ${vocabulary.length} ta so‘z · Ko‘rsatilmoqda: ${shown.length}`;
+list.innerHTML="";
+if(!shown.length){list.innerHTML='<div class="empty">Hozircha mos so‘z topilmadi.</div>';return}
+shown.forEach(item=>{
+const index=vocabulary.indexOf(item),card=document.createElement("article");card.className="word-card";
+const top=document.createElement("div");top.className="word-top";
+const title=document.createElement("p");title.className="word";title.textContent=item.word;
+const del=document.createElement("button");del.className="delete";del.textContent="O‘chirish";
+del.addEventListener("click",()=>{vocabulary.splice(index,1);save();render()});top.append(title,del);
+const meaning=document.createElement("p");meaning.className="meaning";meaning.textContent=item.meaning;card.append(top,meaning);
+if(item.example){const ex=document.createElement("p");ex.className="example";ex.textContent="“"+item.example+"”";card.append(ex)}
+if(item.synonym||item.category){const meta=document.createElement("p");meta.className="synonym";meta.textContent=[item.synonym?"Sinonim: "+item.synonym:"",item.category?"Mavzu: "+item.category:""].filter(Boolean).join(" · ");card.append(meta)}
+list.append(card)
+})
+}
+form.addEventListener("submit",e=>{
+e.preventDefault();vocabulary.push({
+word:document.getElementById("word").value.trim(),meaning:document.getElementById("meaning").value.trim(),
+synonym:document.getElementById("synonym").value.trim(),category:document.getElementById("category").value.trim(),
+example:document.getElementById("example").value.trim()
+});save();form.reset();render()
+});
+search.addEventListener("input",render);sort.addEventListener("change",render);render();
+</script>
+</body></html>
